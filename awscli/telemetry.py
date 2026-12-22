@@ -111,7 +111,13 @@ class CLISessionDatabaseConnection:
 
     def _ensure_host_id(self):
         cur = self.execute(self._CHECK_HOST_ID)
-        host_id_ct = cur.fetchone()[0]
+        result = cur.fetchone()
+        if result is None:
+            # The database could not be read, likely because the process
+            # timed out waiting for the database lock. Skip writing a new
+            # host id and try again the next time a connection is made.
+            return
+        host_id_ct = result[0]
         if host_id_ct == 0:
             self.execute(
                 self._INSERT_HOST_ID,
