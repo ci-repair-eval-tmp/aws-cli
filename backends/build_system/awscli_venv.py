@@ -63,9 +63,18 @@ class AwsCliVenv:
         self._update_windows_script_header()
 
     def _copy_parent_packages(self):
+        site_packages = self._site_packages()
+        # Creating the virtualenv also installs its bundled version of pip.
+        # Remove those packages first so that copying the parent environment
+        # on top of them does not leave a mix of files from different
+        # versions of the same package. Such a mixed installation can leave
+        # tools like pip in a broken state (observed when the version of pip
+        # bundled with the interpreter differs from the one in the parent
+        # environment).
+        self._clear_directory(site_packages)
         for site_package in site.getsitepackages():
             self._utils.copy_directory_contents_into(
-                site_package, self._site_packages()
+                site_package, site_packages
             )
         parent_scripts = pathlib.Path(sys.executable).parents[0]
         for script in self._PARENT_SCRIPTS_TO_COPY:
@@ -74,6 +83,14 @@ class AwsCliVenv:
                 self._utils.copy_file(
                     source, os.path.join(self.bin_dir, script)
                 )
+
+    def _clear_directory(self, path):
+        for entry in os.listdir(path):
+            entry_path = os.path.join(path, entry)
+            if os.path.isdir(entry_path) and not os.path.islink(entry_path):
+                self._utils.rmtree(entry_path)
+            else:
+                self._utils.remove(entry_path)
 
     def _install_requirements(self, requirements_file, cwd=None):
         self._pip_install(
