@@ -1,3 +1,4 @@
+
 name: CI
 
 on: push
@@ -12,21 +13,21 @@ jobs:
         python-version: ['3.12', '3.13']
 
     steps:
-    - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-    - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v5
-      with:
-        python-version: ${{ matrix.python-version }}
-        cache: pip
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
 
-    - name: Install dependencies
-      run: |
-        python scripts/ci/install
-        python scripts/ci/install-build-system
-        python -m pip freeze --all
+      - name: Install dependencies
+        run: |
+          python scripts/ci/install
+          python scripts/ci/install-build-system
+          python -m pip freeze --all
 
-    - name: Run build-system tests
-      run: |
-        pip uninstall -y awscli || true
-        python scripts/ci/run-build-system-tests
+      - name: Run build-system tests
+        run: |
+          pip uninstall -y awscli || true
+          python scripts/ci/run-build-system-tests
