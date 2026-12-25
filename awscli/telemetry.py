@@ -111,8 +111,8 @@ class CLISessionDatabaseConnection:
 
     def _ensure_host_id(self):
         cur = self.execute(self._CHECK_HOST_ID)
-        host_id_ct = cur.fetchone()[0]
-        if host_id_ct == 0:
+        result = cur.fetchone()
+        if result is not None and result[0] == 0:
             self.execute(
                 self._INSERT_HOST_ID,
                 # Hardcode `0` as primary key to ensure
@@ -177,7 +177,10 @@ class CLISessionDatabaseReader:
 
     def read_host_id(self):
         cursor = self._connection.execute(self._READ_HOST_ID)
-        return cursor.fetchone()[0]
+        result = cursor.fetchone()
+        if result is None:
+            return
+        return result[0]
 
 
 class CLISessionDatabaseSweeper:
