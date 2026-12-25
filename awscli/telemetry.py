@@ -111,8 +111,11 @@ class CLISessionDatabaseConnection:
 
     def _ensure_host_id(self):
         cur = self.execute(self._CHECK_HOST_ID)
-        host_id_ct = cur.fetchone()[0]
-        if host_id_ct == 0:
+        result = cur.fetchone()
+        # A `None` result indicates the query timed out, in which case
+        # there is no count to check and the host id should not be
+        # written.
+        if result is not None and result[0] == 0:
             self.execute(
                 self._INSERT_HOST_ID,
                 # Hardcode `0` as primary key to ensure
