@@ -111,7 +111,13 @@ class CLISessionDatabaseConnection:
 
     def _ensure_host_id(self):
         cur = self.execute(self._CHECK_HOST_ID)
-        host_id_ct = cur.fetchone()[0]
+        result = cur.fetchone()
+        if result is None:
+            # The check could not be performed, e.g. the database is
+            # locked or the query timed out. In that case there is
+            # nothing more we can safely do here, so skip the write.
+            return
+        host_id_ct = result[0]
         if host_id_ct == 0:
             self.execute(
                 self._INSERT_HOST_ID,
@@ -177,7 +183,10 @@ class CLISessionDatabaseReader:
 
     def read_host_id(self):
         cursor = self._connection.execute(self._READ_HOST_ID)
-        return cursor.fetchone()[0]
+        result = cursor.fetchone()
+        if result is None:
+            return
+        return result[0]
 
 
 class CLISessionDatabaseSweeper:
