@@ -1,0 +1,23 @@
+#!/usr/bin/env python
+"""Verify that awscli was installed and that the CLI can be run.
+
+This is run after ``scripts/ci/install`` to confirm the freshly installed
+CLI works. It is run from a temporary directory so that the package
+installed into the environment is exercised instead of the source tree in
+the repository.
+"""
+import subprocess
+import sys
+import tempfile
+
+
+def main():
+    with tempfile.TemporaryDirectory() as working_dir:
+        subprocess.check_call(
+            [sys.executable, "-m", "awscli", "--version"],
+            cwd=working_dir,
+        )
+
+
+if __name__ == "__main__":
+    main()
