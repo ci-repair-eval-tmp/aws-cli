@@ -1,0 +1,22 @@
+#!/usr/bin/env python
+import os
+import sys
+from subprocess import check_call
+
+_dname = os.path.dirname
+
+REPO_ROOT = _dname(_dname(_dname(os.path.abspath(__file__))))
+os.chdir(REPO_ROOT)
+
+
+def run(command):
+    return check_call(command, shell=True)
+
+
+if __name__ == "__main__":
+    if os.path.exists(os.path.join(REPO_ROOT, "MANIFEST.in")):
+        run("check-manifest")
+    else:
+        # check-manifest requires a MANIFEST.in. When one is not present,
+        # fall back to verifying that the installed package can be imported.
+        run(f'"{sys.executable}" -c "import awscli"')
