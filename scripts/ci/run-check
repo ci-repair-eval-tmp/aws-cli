@@ -1,0 +1,99 @@
+#!/usr/bin/env python
+"""Run the repository's static checks.
+
+The canonical lint/format configuration lives in ``.pre-commit-config.yaml``.
+Ruff is used when the pinned version is available in the current environment;
+the dependency free syntax check below always runs so that obvious problems
+are caught even in minimal environments.
+"""
+import os
+import re
+import subprocess
+import sys
+
+_dname = os.path.dirname
+
+REPO_ROOT = _dname(_dname(_dname(os.path.abspath(__file__))))
+
+SOURCE_DIRS = ['awscli', 'backends', 'scripts', 'tests']
+EXCLUDED_DIRS = {'__pycache__', 'build', 'dist', 'node_modules', 'venv'}
+PINNED_RUFF_VERSION_RE = re.compile(
+    r"ruff-pre-commit'?.*?rev:\s*'?v?([0-9]+(?:\.[0-9]+)+)",
+    re.DOTALL,
+)
+
+
+def run(command):
+    print(f'Running command: {" ".join(command)}')
+    subprocess.check_call(command)
+
+
+def python_files():
+    for source_dir in SOURCE_DIRS:
+        root = os.path.join(REPO_ROOT, source_dir)
+        for dirpath, dirnames, filenames in os.walk(root):
+            dirnames[:] = sorted(
+                name for name in dirnames if name not in EXCLUDED_DIRS
+            )
+            for filename in sorted(filenames):
+                if filename.endswith('.py'):
+                    yield os.path.join(dirpath, filename)
+
+
+def check_syntax():
+    errors = []
+    for path in python_files():
+        with open(path, 'rb') as f:
+            source = f.read()
+        try:
+            compile(source, path, 'exec')
+        except SyntaxError as e:
+            errors.append(f'{path}:{e.lineno}: {e.msg}')
+    if errors:
+        raise SystemExit('Syntax errors found:\n' + '\n'.join(errors))
+    print('Syntax check passed')
+
+
+def pinned_ruff_version():
+    config = os.path.join(REPO_ROOT, '.pre-commit-config.yaml')
+    try:
+        with open(config) as f:
+            content = f.read()
+    except OSError:
+        return None
+    match = PINNED_RUFF_VERSION_RE.search(content)
+    if match:
+        return match.group(1)
+    return None
+
+
+def installed_ruff_version():
+    try:
+        output = subprocess.check_output(
+            [sys.executable, '-m', 'ruff', '--version'],
+            stderr=subprocess.DEVNULL,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return output.decode().split()[-1]
+
+
+def run_ruff_checks():
+    pinned = pinned_ruff_version()
+    installed = installed_ruff_version()
+    if installed is None:
+        print('ruff is not installed, skipping lint and format checks')
+        return
+    if pinned is not None and installed != pinned:
+        print(
+            f'ruff {installed} does not match the pinned version '
+            f'{pinned}, skipping lint and format checks'
+        )
+        return
+    run([sys.executable, '-m', 'ruff', 'check', REPO_ROOT])
+    run([sys.executable, '-m', 'ruff', 'format', '--check', REPO_ROOT])
+
+
+if __name__ == '__main__':
+    check_syntax()
+    run_ruff_checks()

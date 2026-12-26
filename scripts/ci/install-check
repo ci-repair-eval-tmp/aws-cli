@@ -1,0 +1,55 @@
+#!/usr/bin/env python
+"""Verify the environment created by ``scripts/ci/install``.
+
+This runs immediately after ``scripts/ci/install`` in CI. It exists so
+that a broken installation fails right away with a clear error message
+instead of surfacing as a confusing failure in a later test or check
+step.
+"""
+import importlib
+from importlib.metadata import PackageNotFoundError, version
+
+# Packages that ``scripts/ci/install`` is expected to provide. The awscli
+# distribution is installed from the wheel that was just built, while the
+# remaining packages come from the locked requirements files.
+REQUIRED_IMPORTS = [
+    'awscli',
+    'botocore',
+    's3transfer',
+    'pytest',
+    'pytest_cov',
+    'xdist',
+]
+REQUIRED_DISTRIBUTIONS = ['awscli', 'botocore', 's3transfer']
+
+
+def check_import(module_name):
+    try:
+        importlib.import_module(module_name)
+    except Exception as e:
+        raise SystemExit(
+            f'Failed to import {module_name!r} after installation: {e}'
+        )
+
+
+def check_distribution(distribution_name):
+    try:
+        return version(distribution_name)
+    except PackageNotFoundError:
+        raise SystemExit(
+            f'Distribution {distribution_name!r} is not installed.'
+        )
+
+
+def main():
+    for module_name in REQUIRED_IMPORTS:
+        check_import(module_name)
+    for distribution_name in REQUIRED_DISTRIBUTIONS:
+        print(
+            f'{distribution_name}=='
+            f'{check_distribution(distribution_name)} is installed'
+        )
+
+
+if __name__ == '__main__':
+    main()
