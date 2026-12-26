@@ -1,0 +1,47 @@
+#!/usr/bin/env python
+"""Runs the repository checks.
+
+This verifies that the contents of the source distribution are complete,
+i.e. that every file tracked in version control that is meant to be
+shipped ends up in the source distribution. Files that are intentionally
+not included in the source distribution (CI configuration, documentation,
+development scripts, etc.) are excluded from the check.
+"""
+import os
+from subprocess import check_call
+
+_dname = os.path.dirname
+
+REPO_ROOT = _dname(_dname(_dname(os.path.abspath(__file__))))
+os.chdir(REPO_ROOT)
+
+# Files that are tracked in version control, but that are intentionally
+# not shipped in the source distribution. The files that are included in
+# the source distribution are defined by the ``tool.awscli.sdist``
+# section of ``pyproject.toml``.
+IGNORE_PATTERNS = [
+    ".changes/*",
+    ".coveragerc",
+    ".github/*",
+    ".gitignore",
+    ".pre-commit-config.yaml",
+    "CODE_OF_CONDUCT.md",
+    "CONTRIBUTING.rst",
+    "configure.ac",
+    "doc/*",
+    "docker/*",
+    "m4/*",
+    "macpkg/*",
+    "proposals/*",
+    "requirements-*.txt",
+    "requirements.txt",
+    "scripts/*",
+    "tox.ini",
+]
+
+
+def run(command):
+    return check_call(command)
+
+
+run(["check-manifest", "--ignore", ",".join(IGNORE_PATTERNS)])
