@@ -1,0 +1,25 @@
+#!/usr/bin/env python
+import os
+import sys
+from subprocess import check_call
+
+_dname = os.path.dirname
+
+REPO_ROOT = _dname(_dname(_dname(os.path.abspath(__file__))))
+os.chdir(REPO_ROOT)
+
+
+def run(command):
+    return check_call(command, shell=True)
+
+
+if __name__ == "__main__":
+    if os.path.exists("MANIFEST.in"):
+        # Verify that the source distribution manifest stays in sync with
+        # the files tracked by the repository.
+        run("check-manifest")
+    else:
+        # Without a MANIFEST.in there is nothing for check-manifest to
+        # validate, so fall back to verifying that the installed
+        # distribution and its dependencies are consistent.
+        run(f"{sys.executable} -m pip check")
