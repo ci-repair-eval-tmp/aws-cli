@@ -2205,9 +2205,13 @@ def test_retries_reuse_request_checksum(
         "Body": b"foo",
         "ChecksumAlgorithm": "CRC32",
     }
+    # max_attempts is the total number of attempts (including the initial
+    # one) in standard retry mode, so 2 attempts results in exactly one
+    # retry, which is required to observe checksum reuse across retries.
     s3 = _create_s3_client(
         retries={
-            'max_attempts': 1,
+            'mode': 'standard',
+            'max_attempts': 2,
         }
     )
     with pytest.raises(ConnectionError):
