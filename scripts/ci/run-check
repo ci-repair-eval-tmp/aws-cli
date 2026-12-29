@@ -1,0 +1,78 @@
+#!/usr/bin/env python
+"""Run repository level static checks.
+
+The test suite exercises the CLI behaviour, but it does not necessarily
+import every module or parse every data file that is shipped.  These
+checks catch those classes of problems:
+
+* Every first-party Python source file is compiled (syntax check).
+* Every JSON document shipped in ``awscli/data`` is parsed.
+"""
+import json
+import os
+import sys
+
+_dname = os.path.dirname
+
+REPO_ROOT = _dname(_dname(_dname(os.path.abspath(__file__))))
+os.chdir(REPO_ROOT)
+
+SOURCE_DIRS = ("awscli", "backends", "scripts", "tests")
+DATA_DIR = os.path.join(REPO_ROOT, "awscli", "data")
+
+
+def _walk(root):
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [dname for dname in dirnames if dname != "__pycache__"]
+        for filename in filenames:
+            yield os.path.join(dirpath, filename)
+
+
+def python_sources():
+    for source_dir in SOURCE_DIRS:
+        for path in _walk(os.path.join(REPO_ROOT, source_dir)):
+            if path.endswith(".py"):
+                yield path
+
+
+def data_documents():
+    for path in _walk(DATA_DIR):
+        if path.endswith(".json"):
+            yield path
+
+
+def check_python_sources(errors):
+    for path in python_sources():
+        with open(path, "rb") as f:
+            source = f.read()
+        try:
+            compile(source, path, "exec")
+        except SyntaxError as e:
+            errors.append("%s: %s" % (path, e))
+
+
+def check_data_documents(errors):
+    for path in data_documents():
+        try:
+            with open(path, encoding="utf-8") as f:
+                json.load(f)
+        except ValueError as e:
+            errors.append("%s: %s" % (path, e))
+
+
+def main():
+    errors = []
+    check_python_sources(errors)
+    check_data_documents(errors)
+    for error in errors:
+        sys.stderr.write("run-check: %s\n" % error)
+    if errors:
+        return 1
+    sys.stdout.write(
+        "run-check: compiled Python sources and parsed bundled data files\n"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

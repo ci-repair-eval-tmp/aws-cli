@@ -1,0 +1,99 @@
+#!/usr/bin/env python
+"""Validate the environment created by ``scripts/ci/install``.
+
+``scripts/ci/install`` installs the pinned development requirements,
+builds the source and wheel distributions, and then installs the built
+wheel.  The CI jobs run the test suite against that environment, so a
+broken installation should be reported here instead of surfacing later
+as unrelated test failures.
+
+The checks are:
+
+* ``pip check`` reports no broken requirement in the environment.
+* The installed ``awscli`` distribution is the one built from this
+  checkout, i.e. its version matches ``awscli/__init__.py``.
+* The ``aws`` console script installed from the wheel exists and runs.
+"""
+import os
+import sys
+import sysconfig
+from importlib import metadata
+from subprocess import CalledProcessError, check_call
+
+_dname = os.path.dirname
+
+REPO_ROOT = _dname(_dname(_dname(os.path.abspath(__file__))))
+os.chdir(REPO_ROOT)
+
+
+def run(command):
+    return check_call(command, shell=True)
+
+
+def fail(message):
+    sys.stderr.write("install-check: %s\n" % message)
+    return 1
+
+
+def repo_version():
+    init_py = os.path.join(REPO_ROOT, "awscli", "__init__.py")
+    with open(init_py) as f:
+        for line in f:
+            if line.startswith("__version__"):
+                return line.split("=", 1)[1].strip().strip("\"'")
+    raise RuntimeError("Unable to determine the version from %s" % init_py)
+
+
+def console_script_path():
+    script_name = "aws.exe" if os.name == "nt" else "aws"
+    return os.path.join(sysconfig.get_path("scripts"), script_name)
+
+
+def check_requirements():
+    try:
+        run('"%s" -m pip check' % sys.executable)
+    except CalledProcessError:
+        return fail("the installed environment has broken requirements")
+    return 0
+
+
+def check_installed_awscli():
+    expected = repo_version()
+    try:
+        installed = metadata.version("awscli")
+    except metadata.PackageNotFoundError:
+        return fail("awscli is not installed in this environment")
+    if installed != expected:
+        return fail(
+            "installed awscli (%s) does not match the version of this "
+            "checkout (%s)" % (installed, expected)
+        )
+    return 0
+
+
+def check_console_script():
+    script = console_script_path()
+    if not os.path.exists(script):
+        return fail("the aws console script was not installed at %s" % script)
+    try:
+        run('"%s" --version' % script)
+    except CalledProcessError:
+        return fail("the aws console script at %s failed to run" % script)
+    return 0
+
+
+def main():
+    checks = (
+        check_requirements,
+        check_installed_awscli,
+        check_console_script,
+    )
+    for check in checks:
+        error_code = check()
+        if error_code:
+            return error_code
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
