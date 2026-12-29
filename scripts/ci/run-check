@@ -1,0 +1,73 @@
+#!/usr/bin/env python
+"""Run the checks that are not covered by the test suite.
+
+This is intended to run after ``scripts/ci/run-tests`` while the awscli
+distribution built from this tree is still installed.  It byte-compiles
+the installed awscli, botocore and s3transfer packages with the
+interpreter under test and verifies that the installed distribution
+reports the version declared by the checked out source tree.  Together
+these catch installations that are stale or that cannot be compiled by
+the interpreter selected in the CI matrix.
+"""
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+_dname = os.path.dirname
+
+REPO_ROOT = _dname(_dname(_dname(os.path.abspath(__file__))))
+
+PACKAGE_DIRS = (
+    "import awscli, botocore, s3transfer, os; "
+    "print(os.linesep.join(os.path.dirname(module.__file__) for module in "
+    "(awscli, botocore, s3transfer)))"
+)
+
+VERSION_CHECK = "import awscli; print(awscli.__version__)"
+
+VERSION_RE = re.compile(
+    r"^__version__\s*=\s*['\"]([^'\"]+)['\"]", re.MULTILINE
+)
+
+
+def run(command, cwd):
+    print("Running: %s" % " ".join(command))
+    return subprocess.check_call(command, cwd=cwd)
+
+
+def output(command, cwd):
+    print("Running: %s" % " ".join(command))
+    return subprocess.check_output(command, cwd=cwd).decode("utf-8").strip()
+
+
+def source_version():
+    init_path = os.path.join(REPO_ROOT, "awscli", "__init__.py")
+    with open(init_path) as f:
+        match = VERSION_RE.search(f.read())
+    if match is None:
+        raise RuntimeError("Unable to find __version__ in %s" % init_path)
+    return match.group(1)
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as working_dir:
+        installed_version = output(
+            [sys.executable, "-c", VERSION_CHECK], working_dir
+        )
+        expected_version = source_version()
+        if installed_version != expected_version:
+            raise RuntimeError(
+                "Installed awscli version (%s) does not match the source "
+                "tree (%s)" % (installed_version, expected_version)
+            )
+        print("Installed awscli version: %s" % installed_version)
+        package_dirs = output(
+            [sys.executable, "-c", PACKAGE_DIRS], working_dir
+        ).splitlines()
+        for package_dir in package_dirs:
+            run(
+                [sys.executable, "-m", "compileall", "-q", package_dir],
+                working_dir,
+            )
