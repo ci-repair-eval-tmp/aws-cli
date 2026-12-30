@@ -1,8 +1,10 @@
 #!/usr/bin/env python
 import glob
 import os
+import re
 import shutil
 import sys
+import tempfile
 from subprocess import check_call
 
 _dname = os.path.dirname
@@ -15,6 +17,34 @@ def run(command):
     return check_call(command, shell=True)
 
 
+def _dev_requirements_file():
+    """Return the dev requirements to install for this Python version.
+
+    PyInstaller 6.11.1 does not support Python 3.14. It is only needed for
+    installer builds, which are run with Python 3.13, so omit it from the
+    regular test environment on newer Pythons.
+    """
+    if sys.version_info[:2] < (3, 14):
+        return "requirements-dev-lock.txt"
+    with open("requirements-dev-lock.txt") as f:
+        lines = f.readlines()
+    filtered = []
+    skipping_pyinstaller = False
+    for line in lines:
+        if re.match(r"^\s*pyinstaller==", line):
+            skipping_pyinstaller = True
+            continue
+        if skipping_pyinstaller:
+            if not line.strip() or line.startswith((" ", "\t")):
+                continue
+            skipping_pyinstaller = False
+        filtered.append(line)
+    fd, path = tempfile.mkstemp(suffix="-requirements-dev-lock.txt")
+    with os.fdopen(fd, "w") as f:
+        f.writelines(filtered)
+    return path
+
+
 if sys.version_info[:2] >= (3, 12):
     # Python 3.12+ no longer includes setuptools by default.
 
@@ -23,7 +53,12 @@ if sys.version_info[:2] >= (3, 12):
     # We'll pin to match what's in requirements-dev.txt.
     run("pip install setuptools==71.1.0 packaging==24.1")
 
-run("python -m pip install --no-build-isolation -r requirements-dev-lock.txt")
+dev_requirements = _dev_requirements_file()
+try:
+    run(f"python -m pip install --no-build-isolation -r {dev_requirements}")
+finally:
+    if dev_requirements != "requirements-dev-lock.txt":
+        os.remove(dev_requirements)
 run(
     "python -m pip install --no-build-isolation -r requirements/download-deps/bootstrap-lock.txt"
 )
