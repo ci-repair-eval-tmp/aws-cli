@@ -63,9 +63,12 @@ class AwsCliVenv:
         self._update_windows_script_header()
 
     def _copy_parent_packages(self):
+        destination = self._site_packages()
+        if self._utils.isdir(destination):
+            self._utils.rmtree(destination)
         for site_package in site.getsitepackages():
             self._utils.copy_directory_contents_into(
-                site_package, self._site_packages()
+                site_package, destination
             )
         parent_scripts = pathlib.Path(sys.executable).parents[0]
         for script in self._PARENT_SCRIPTS_TO_COPY:
