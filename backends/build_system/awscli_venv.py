@@ -63,9 +63,22 @@ class AwsCliVenv:
         self._update_windows_script_header()
 
     def _copy_parent_packages(self):
+        site_packages = self._site_packages()
+        os.makedirs(site_packages, exist_ok=True)
+        # Remove any packages that were installed when the virtualenv was
+        # created (e.g. pip) before copying the parent environment. Otherwise
+        # files from the parent packages are merged into the existing package
+        # directories, which can leave stale modules from different versions
+        # and break the copied packages.
+        for entry in os.listdir(site_packages):
+            path = os.path.join(site_packages, entry)
+            if os.path.isdir(path) and not os.path.islink(path):
+                self._utils.rmtree(path)
+            else:
+                self._utils.remove(path)
         for site_package in site.getsitepackages():
             self._utils.copy_directory_contents_into(
-                site_package, self._site_packages()
+                site_package, site_packages
             )
         parent_scripts = pathlib.Path(sys.executable).parents[0]
         for script in self._PARENT_SCRIPTS_TO_COPY:
