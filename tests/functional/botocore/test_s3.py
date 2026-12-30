@@ -2207,7 +2207,9 @@ def test_retries_reuse_request_checksum(
     }
     s3 = _create_s3_client(
         retries={
-            'max_attempts': 1,
+            # In standard retry mode max_attempts includes the initial
+            # attempt, so this allows one retry after the first failure.
+            'max_attempts': 2,
         }
     )
     with pytest.raises(ConnectionError):
