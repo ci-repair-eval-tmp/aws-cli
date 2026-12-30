@@ -1,5 +1,6 @@
 # Requirements we need to run our build jobs for the installers.
 # We create the separation for cases where we're doing installation
 # from a local dependency directory instead of requirements.txt.
-PyInstaller==6.11.1
+# PyInstaller 6.11.1 does not support Python 3.14.
+PyInstaller==6.11.1 ; python_version < "3.14"
 macholib==1.16.3
