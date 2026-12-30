@@ -1,10 +1,7 @@
 
 name: Run tests
 
-on:
-  push:
-  pull_request:
-    branches-ignore: [ master ]
+on: push
 
 jobs:
   build:
@@ -13,15 +10,24 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Bounded by the interpreter range this revision declares support for
+        # (pyproject.toml classifiers and tox.ini envlist) and by the
+        # Requires-Python upper bound of the PyInstaller pin that
+        # scripts/ci/install pulls in via requirements-dev-lock.txt
+        # (see requirements-build.txt).
         python-version: ["3.9", "3.10", "3.11", "3.12", "3.13"]
-        os: [ubuntu-latest, macOS-latest, windows-latest]
+        os: [ubuntu-24.04, macos-15-intel, windows-latest]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v5
     - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@v6
       with:
         python-version: ${{ matrix.python-version }}
+    # Only invoke helper scripts that exist under scripts/ci/. The install
+    # and test-run steps below are the same entry points used by tox.ini, and
+    # the build/install performed by scripts/ci/install is itself the
+    # verification that the dependencies resolve and the package installs.
     - name: Install dependencies
       run: |
         python scripts/ci/install
@@ -32,6 +38,6 @@ jobs:
         pip uninstall -y awscli
         python scripts/ci/run-backend-tests
     - name: codecov
-      uses: codecov/codecov-action@v4
+      uses: codecov/codecov-action@v5
       with:
         directory: tests
