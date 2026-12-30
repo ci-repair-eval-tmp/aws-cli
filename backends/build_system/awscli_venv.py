@@ -13,6 +13,7 @@
 import json
 import os
 import pathlib
+import shutil
 import site
 import subprocess
 import sys
@@ -63,9 +64,22 @@ class AwsCliVenv:
         self._update_windows_script_header()
 
     def _copy_parent_packages(self):
+        build_site_packages = self._site_packages()
+        # The build virtualenv ships its own version of pip, which may differ
+        # from the version installed in the parent environment. Remove it
+        # before copying the parent packages so the parent's pip is installed
+        # cleanly instead of being mixed with files (and vendored
+        # dependencies) from a different version.
+        for name in os.listdir(build_site_packages):
+            if name == "pip" or name.startswith("pip-"):
+                path = os.path.join(build_site_packages, name)
+                if os.path.isdir(path):
+                    shutil.rmtree(path)
+                else:
+                    os.remove(path)
         for site_package in site.getsitepackages():
             self._utils.copy_directory_contents_into(
-                site_package, self._site_packages()
+                site_package, build_site_packages
             )
         parent_scripts = pathlib.Path(sys.executable).parents[0]
         for script in self._PARENT_SCRIPTS_TO_COPY:
