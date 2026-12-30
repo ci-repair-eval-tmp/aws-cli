@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+import os
+from subprocess import check_call
+
+_dname = os.path.dirname
+
+REPO_ROOT = _dname(_dname(_dname(os.path.abspath(__file__))))
+os.chdir(REPO_ROOT)
+
+# The sdist only contains the package and the files explicitly listed in
+# pyproject.toml. Files outside of that set are intentionally not packaged.
+NON_SDIST_PATTERNS = ",".join(
+    [
+        ".changes/*",
+        ".github/*",
+        ".coveragerc",
+        ".gitignore",
+        ".pre-commit-config.yaml",
+        "CODE_OF_CONDUCT.md",
+        "CONTRIBUTING.rst",
+        "configure.ac",
+        "doc/*",
+        "docker/*",
+        "m4/*",
+        "macpkg/*",
+        "proposals/*",
+        "requirements.txt",
+        "requirements-*.txt",
+        "scripts/*",
+        "tox.ini",
+    ]
+)
+
+
+def run(command):
+    return check_call(command, shell=True)
+
+
+def main():
+    run(f"check-manifest --ignore '{NON_SDIST_PATTERNS}'")
+
+
+if __name__ == "__main__":
+    main()
