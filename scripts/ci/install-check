@@ -1,0 +1,36 @@
+#!/usr/bin/env python
+"""Verify that the package installed by ``scripts/ci/install`` is usable.
+
+``scripts/ci/install`` builds a wheel and installs it into the CI
+environment.  This script runs immediately after it so that a broken
+build or a broken installation is reported by the step that created it,
+instead of surfacing later as confusing import errors in the test run.
+
+The checks are executed from a temporary directory so that the installed
+distribution is imported rather than the source tree that is checked out
+in the working directory.
+"""
+import os
+import subprocess
+import sys
+import tempfile
+
+_dname = os.path.dirname
+
+REPO_ROOT = _dname(_dname(_dname(os.path.abspath(__file__))))
+
+IMPORT_CHECK = (
+    "import awscli, botocore, s3transfer; "
+    "print('awscli=={}'.format(awscli.__version__))"
+)
+
+
+def run(command, cwd):
+    print("Running: %s" % " ".join(command))
+    return subprocess.check_call(command, cwd=cwd)
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as working_dir:
+        run([sys.executable, "-c", IMPORT_CHECK], working_dir)
+        run([sys.executable, "-m", "awscli", "--version"], working_dir)
