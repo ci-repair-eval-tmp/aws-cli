@@ -192,3 +192,25 @@ line-ending = "auto"
 
 docstring-code-format = false
 docstring-code-line-length = "dynamic"
+
+[tool.check-manifest]
+# Files that are tracked by version control but are intentionally not
+# included in the source distribution.
+ignore = [
+    '^\.changes/.*$',
+    '^\.coveragerc$',
+    '^\.github/.*$',
+    '^\.gitignore$',
+    '^\.pre-commit-config\.yaml$',
+    '^CODE_OF_CONDUCT\.md$',
+    '^CONTRIBUTING\.rst$',
+    '^configure\.ac$',
+    '^docker/.*$',
+    '^doc/.*$',
+    '^m4/.*$',
+    '^macpkg/.*$',
+    '^proposals/.*$',
+    '^requirements[\w.-]*\.txt$',
+    '^scripts/.*$',
+    '^tox\.ini$',
+]
