@@ -63,9 +63,16 @@ class AwsCliVenv:
         self._update_windows_script_header()
 
     def _copy_parent_packages(self):
+        destination = self._site_packages()
+        # The build virtualenv is created with pip, so its site-packages
+        # directory already contains packages bundled with the interpreter.
+        # Clear it before copying so files from different versions of the
+        # same package (e.g. pip) are not mixed together.
+        if self._utils.path_exists(destination):
+            self._utils.rmtree(destination)
         for site_package in site.getsitepackages():
             self._utils.copy_directory_contents_into(
-                site_package, self._site_packages()
+                site_package, destination
             )
         parent_scripts = pathlib.Path(sys.executable).parents[0]
         for script in self._PARENT_SCRIPTS_TO_COPY:
