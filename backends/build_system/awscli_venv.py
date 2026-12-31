@@ -63,9 +63,17 @@ class AwsCliVenv:
         self._update_windows_script_header()
 
     def _copy_parent_packages(self):
+        venv_site_packages = self._site_packages()
+        # The venv is created with its own bundled pip, which may not match
+        # the pip from the parent environment. Copying the parent packages
+        # over the existing site-packages can leave a partially overwritten
+        # pip installation that no longer imports, so start from an empty
+        # site-packages directory before copying the parent packages.
+        self._utils.rmtree(venv_site_packages)
+        self._utils.makedirs(venv_site_packages)
         for site_package in site.getsitepackages():
             self._utils.copy_directory_contents_into(
-                site_package, self._site_packages()
+                site_package, venv_site_packages
             )
         parent_scripts = pathlib.Path(sys.executable).parents[0]
         for script in self._PARENT_SCRIPTS_TO_COPY:
