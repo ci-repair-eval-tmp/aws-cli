@@ -1,0 +1,19 @@
+#!/usr/bin/env python
+import os
+import sys
+from subprocess import check_call
+
+_dname = os.path.dirname
+
+REPO_ROOT = _dname(_dname(_dname(os.path.abspath(__file__))))
+RUN_BACKEND_TESTS = os.path.join(
+    REPO_ROOT, "scripts", "ci", "run-backend-tests"
+)
+
+
+def run(command):
+    return check_call(command, shell=True)
+
+
+if __name__ == "__main__":
+    run(f"{sys.executable} {RUN_BACKEND_TESTS}")
