@@ -23,8 +23,8 @@ import pytest
 from build_system.awscli_venv import AwsCliVenv
 from build_system.constants import ArtifactType
 
+from awscli.testutils import if_windows, skip_if_windows
 from backends.build_system.constants import BIN_DIRNAME, PYTHON_EXE_NAME
-from tests.markers import if_windows, skip_if_windows
 
 ROOT_DIR = pathlib.Path(__file__).parents[4]
 
@@ -47,7 +47,10 @@ def venv_path(tmp_path_factory):
 @pytest.fixture(scope="session")
 def cli_venv(venv_path):
     venv = AwsCliVenv(venv_path)
-    venv.create()
+    # bootstrap() copies the parent environment (which includes its own
+    # pip) into the virtual environment, so it must be created without pip
+    # to avoid mixing two pip versions in the same site-packages directory.
+    venv.create(with_pip=False)
     return venv
 
 

@@ -72,7 +72,12 @@ def _bootstap_venv(build_dir: str, artifact_type: str, download_deps: bool):
         shutil.rmtree(venv_path)
     os.makedirs(venv_path)
     aws_venv = AwsCliVenv(venv_path)
-    aws_venv.create()
+    # When downloading dependencies, the virtual environment needs its own
+    # pip to install them. Otherwise the parent environment (which already
+    # has pip) is copied in, so the virtual environment must be created
+    # without pip to avoid mixing two pip versions in the same
+    # site-packages directory.
+    aws_venv.create(with_pip=download_deps)
     aws_venv.bootstrap(artifact_type, download_deps)
     return aws_venv
 

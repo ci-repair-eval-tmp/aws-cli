@@ -44,8 +44,13 @@ class AwsCliVenv:
             utils = Utils()
         self._utils = utils
 
-    def create(self):
-        self._utils.create_venv(self._venv_dir, with_pip=True)
+    def create(self, with_pip: bool = True):
+        # When dependencies are not downloaded, the parent environment is
+        # copied into this virtual environment, which already includes its
+        # own pip. Creating the virtual environment with pip in that case
+        # would leave two different pip installations in the same
+        # site-packages directory and corrupt pip.
+        self._utils.create_venv(self._venv_dir, with_pip=with_pip)
 
     def bootstrap(
         self, artifact_type: ArtifactType, download_deps: bool = False
