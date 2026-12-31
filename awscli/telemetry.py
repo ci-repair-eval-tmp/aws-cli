@@ -111,8 +111,10 @@ class CLISessionDatabaseConnection:
 
     def _ensure_host_id(self):
         cur = self.execute(self._CHECK_HOST_ID)
-        host_id_ct = cur.fetchone()[0]
-        if host_id_ct == 0:
+        result = cur.fetchone()
+        # If the query timed out, an empty cursor is returned and there is
+        # nothing to fetch. In that case, skip writing the host id.
+        if result is not None and result[0] == 0:
             self.execute(
                 self._INSERT_HOST_ID,
                 # Hardcode `0` as primary key to ensure
