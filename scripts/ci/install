@@ -24,6 +24,11 @@ if sys.version_info[:2] >= (3, 12):
     run("pip install setuptools==71.1.0 packaging==24.1")
 
 run("python -m pip install --no-build-isolation -r requirements-dev-lock.txt")
+# PyInstaller 6.11.1 does not publish distributions for Python 3.14+.
+# The lockfile omits it on those interpreters, so install a compatible
+# release explicitly.
+if sys.version_info[:2] >= (3, 14):
+    run("python -m pip install PyInstaller==6.15.0")
 run(
     "python -m pip install --no-build-isolation -r requirements/download-deps/bootstrap-lock.txt"
 )
